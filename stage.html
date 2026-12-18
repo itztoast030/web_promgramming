@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARK-ISLAND // JT8-3 (STAGE 08-17) × 荒蕪拉普蘭德 全特效實戰</title>
+  <link rel="stylesheet" href="css/stage.css" />
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 頂部戰術 HUD -->
+  <header class="top-hud tac-panel">
+    <div class="hud-brand">
+      <div class="brand-tag">JT8-3</div>
+      <div>
+        <div class="brand-title">ARK-ISLAND // JT8-3 (STAGE 08-17)</div>
+        <div class="brand-sub" id="spine-status-sub">SPINE 3.8.99 &amp; sale#15 技能特效載入中...</div>
+      </div>
+    </div>
+
+    <div class="hud-metrics">
+      <div class="metric-pill danger">
+        <span class="m-label" data-si18n="hud_hp">目標生命 HP</span>
+        <span class="m-val c-red" id="hud-hp">3 / 3</span>
+      </div>
+      <div class="metric-pill">
+        <span class="m-label" data-si18n="hud_kills">JT8-3 敵軍擊破</span>
+        <span class="m-val c-cyan" id="hud-kills">0 / 44</span>
+      </div>
+      <div class="metric-pill">
+        <span class="m-label" data-si18n="hud_kg">作戰淨化積分</span>
+        <span class="m-val c-green" id="hud-kg">0 pts</span>
+      </div>
+      <div class="metric-pill">
+        <span class="m-label" data-si18n="hud_raw">擊破數 SCORE</span>
+        <span class="m-val c-blue" id="hud-raw">0</span>
+      </div>
+      <div class="metric-pill">
+        <span class="m-label" data-si18n="hud_alloy">精英/領袖擊破</span>
+        <span class="m-val c-amber" id="hud-alloy">0</span>
+      </div>
+      <div class="metric-pill">
+        <span class="m-label" data-si18n="hud_dp">部署費用 DP</span>
+        <span class="m-val c-green" id="hud-dp">22</span>
+      </div>
+      <div class="metric-pill" id="hud-p-pill">
+        <span class="m-label" data-si18n="hud_p">工業能量 P</span>
+        <span class="m-val c-amber" id="hud-p">300 P</span>
+      </div>
+      <div class="metric-pill" id="hud-pollution-pill">
+        <span class="m-label" data-si18n="hud_pollution">海洋汙染度</span>
+        <span class="m-val c-cyan" id="hud-pollution">500 / 500</span>
+      </div>
+      <div class="metric-pill" id="hud-power-pill">
+        <span class="m-label" data-si18n="hud_power">幹員上限 CAP</span>
+        <span class="m-val c-cyan" id="hud-power">0 / 9</span>
+      </div>
+      <div class="metric-pill">
+        <span class="m-label" data-si18n="hud_time">波次計時</span>
+        <span class="m-val" id="hud-time">整備期 00:00</span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn-tac btn-start" id="btn-phase" onclick="startCombat()">▶ 開始 JT8-3 作戰</button>
+      <button class="btn-tac" id="btn-speed" onclick="cycleSpeed()">1x</button>
+      <button class="btn-tac" id="btn-pause" onclick="togglePause()">⏸ 暫停</button>
+      <button class="btn-tac" id="btn-reset" onclick="resetGame()" title="重置關卡">↺ 重置</button>
+    </div>
+  </header>
+
+  <div id="alert-banner">⚠ 警告：電網過載！</div>
+
+  <!-- 左上角控制 -->
+  <aside class="left-dock">
+    <div class="tac-panel wave-banner">
+      <div><span class="status-dot" id="phase-dot"></span><span id="wave-label">整備期 · JT8-3 官方場景與數據</span></div>
+      <span class="c-amber" id="deploy-cap">幹員 0/9</span>
+    </div>
+
+    <div class="toggle-row">
+      <button class="btn-tac active" id="tog-scene" onclick="toggleOpt('scene')">🗺 官方戰場圖</button>
+      <button class="btn-tac" id="tog-coords" onclick="toggleOpt('coords')">座標網格</button>
+      <button class="btn-tac" id="tog-routes" onclick="toggleOpt('routes')">黑蛇&amp;敵軍路徑</button>
+      <button class="btn-tac" id="tog-power" onclick="toggleOpt('power')">電力覆蓋圈</button>
+      <button class="btn-tac" id="btn-reset-cam" onclick="resetCamera()">⌖ 重置視角</button>
+      <button class="btn-tac" id="tog-sfx" onclick="toggleSfx()">🔊 音效</button>
+      <button class="btn-tac active" id="tog-voice" onclick="toggleVoice()" style="display:none">🎙 語音 ON</button>
+      <div class="voice-lang-group" role="group" aria-label="全幹員語音語言" style="display:none">
+        <button class="btn-lang active" data-vlang="jp" onclick="setVoiceLang('jp')">日文</button>
+        <button class="btn-lang" data-vlang="en" onclick="setVoiceLang('en')">英文</button>
+        <button class="btn-lang" data-vlang="cn" onclick="setVoiceLang('cn')">中文</button>
+      </div>
+      <button class="btn-tac" id="btn-voice-lib" onclick="toggleVoiceDrawer()" style="display:none">🎵 全幹員語音庫</button>
+    </div>
+
+    <div class="tac-panel mini-guide">
+      <div class="mini-guide-head" onclick="toggleGuide()">
+        <span data-si18n="guide_title">▸ 特效簡報</span>
+        <span id="guide-icon">▶</span>
+      </div>
+      <ul class="mini-guide-body collapsed" id="guide-body">
+        <li><b>2D 禮帽暗狼 &amp; 射界</b>：預設精二 10 格射界；待機時繞行角色，戰鬥追獵敵軍（1 / <b>2</b> / <b>4 隻</b>）。</li>
+        <li><b>一技能（慵怠者悲鳴）</b>：雙層金色軌道圓環＋旋轉小古銅金幣，射出銳利白金光束。</li>
+        <li><b>二技能（逐獵狂飆）</b>：擴展為 14 格階梯射界＋香檳金閃爍跑馬燈外框＋兩側翼狀白金光束！</li>
+        <li><b>三技能（終幕·浩劫）</b>：腳底香檳金光池＋立體結晶光柱＋小旋轉金幣＋4 隻暗狼全圖玫瑰金流星轟炸！</li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- 右側檢視面板 -->
+  <aside class="inspector-panel tac-panel" id="inspector">
+    <div class="insp-head">
+      <div>
+        <div class="insp-title" id="insp-title">生態主核心</div>
+        <div class="insp-sub" id="insp-sub">GRID I10 (0, 9) // CORE</div>
+      </div>
+      <button class="insp-close" onclick="closeInspector()">✕</button>
+    </div>
+    <div class="badge-row" id="insp-badges"></div>
+    <div class="insp-grid" id="insp-stats"></div>
+    <p class="insp-desc" id="insp-desc"></p>
+    <div class="insp-extra" id="insp-extra"></div>
+    <button class="btn-danger-full" id="insp-action-btn" onclick="executeInspectorAction()">✕ 撤退</button>
+  </aside>
+
+  <!-- 底部明日方舟幹員部署列（純角色頭像卡 + 風雪之眼） -->
+  <nav class="bottom-dock tac-panel">
+    <div class="tool-strip" id="strip-td"></div>
+  </nav>
+
+  <!-- 四方向部署羅盤 -->
+  <div id="dir-overlay">
+    <div class="dir-ring">
+      <button class="dir-btn dir-up" onmouseenter="previewDir('UP')" onclick="confirmDeploy('UP')" title="UP">▲<small data-si18n="dir_back">背面</small></button>
+      <button class="dir-btn dir-right" onmouseenter="previewDir('RIGHT')" onclick="confirmDeploy('RIGHT')" title="RIGHT">▶<small data-si18n="dir_front">正面</small></button>
+      <button class="dir-btn dir-down" onmouseenter="previewDir('DOWN')" onclick="confirmDeploy('DOWN')" title="DOWN">▼<small data-si18n="dir_front">正面</small></button>
+      <button class="dir-btn dir-left" onmouseenter="previewDir('LEFT')" onclick="confirmDeploy('LEFT')" title="LEFT">◀<small data-si18n="dir_front">正面</small></button>
+      <button class="dir-cancel" onclick="cancelDeploy()" title="Cancel">✕</button>
+    </div>
+  </div>
+
+  <div id="hover-tip"></div>
+  <div id="toast"></div>
+  <div id="voice-subtitle" style="display:none !important">
+    <div class="vs-head"><span id="vs-speaker">幹員語音</span><span id="vs-title">CN_001</span></div>
+    <div id="vs-text"></div>
+  </div>
+  <aside class="tac-panel" id="voice-drawer" style="display:none !important">
+    <div class="insp-head" style="margin-bottom:4px;padding-bottom:6px;">
+      <div>
+        <div class="insp-title" style="font-size:14px;">全幹員語音圖鑑 // ALL VOICES</div>
+        <div class="insp-sub" id="vd-sub">點擊任一句台詞立即試聽</div>
+      </div>
+      <div class="voice-lang-group" role="group" aria-label="語音語言" style="margin-left:auto;margin-right:6px;">
+        <button class="btn-lang active" data-vlang="jp" onclick="setVoiceLang('jp')">日文</button>
+        <button class="btn-lang" data-vlang="en" onclick="setVoiceLang('en')">英文</button>
+        <button class="btn-lang" data-vlang="cn" onclick="setVoiceLang('cn')">中文</button>
+      </div>
+      <button class="insp-close" onclick="toggleVoiceDrawer(false)">✕</button>
+    </div>
+    <div class="vd-tabs" id="vd-tabs"></div>
+    <div class="vd-list" id="vd-list"></div>
+  </aside>
+
+  <!-- 結算視窗 -->
+  <div id="result-modal">
+    <div class="modal-card" id="result-card">
+      <div class="res-tag">JT8-3 // OPERATION REPORT</div>
+      <h2 class="res-title" id="res-title">作戰勝利 // JT8-3 淨化完成</h2>
+      <p class="res-sub" id="res-sub"></p>
+      <div class="report-grid">
+        <div class="rep-box"><span data-si18n="rep_kg_lbl">作戰淨化積分</span><strong class="c-green" id="rep-kg">0 pts</strong></div>
+        <div class="rep-box"><span data-si18n="rep_boss_lbl">Boss 不死的黑蛇</span><strong class="c-cyan" id="rep-boss">已擊破</strong></div>
+        <div class="rep-box"><span data-si18n="rep_hp_lbl">目標生命完好度</span><strong class="c-amber" id="rep-hp">100%</strong></div>
+        <div class="rep-box"><span data-si18n="rep_rank_lbl">作戰評級</span><strong class="c-cyan" id="rep-rank">S 級</strong></div>
+      </div>
+      <button class="btn-restart" id="btn-restart-modal" onclick="resetGame()">↺ 重新展開 JT8-3 作戰</button>
+    </div>
+  </div>
+
+  <!-- Spine 3.8 WebGL Runtime、荒蕪拉普蘭德資源包 & JT8-3 官方關卡數據包 -->
+  <script src="js/spine-webgl.js"></script>
+  <script src="assets/whitw2-bundle.js"></script>
+  <script src="assets/whitw2_fx_extra.js"></script>
+  <script src="assets/svash2-bundle.js?v=20261210_1"></script>
+  <script src="assets/texas2-bundle.js?v=20261215_1"></script>
+  <script src="assets/kalts2-bundle.js?v=20261209_2"></script>
+  <script src="assets/chyue-bundle.js?v=20261215_1"></script>
+  <script src="assets/skadi2-bundle.js?v=20261215_1"></script>
+  <script src="assets/yu-bundle.js?v=20261216_1"></script>
+  <script src="assets/wisdel-bundle.js?v=20261211_1"></script>
+  <script src="assets/jt8_3_data.js"></script>
+  <script src="assets/jt8_3_enemies-bundle.js?v=20261213_2"></script>
+  <script src="assets/voices_manifest.js?v=20261213_2"></script>
+  <script src="assets/endfield_models.js?v=20261216_2"></script>
+
+  <script src="js/stage.js"></script>
+</body>
+</html>
